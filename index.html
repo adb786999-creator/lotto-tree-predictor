@@ -16,6 +16,8 @@
 
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js"></script>
+
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
@@ -997,6 +999,8 @@
               const parsed = parseLottoQrString(decodedText);
               displayScannedResults(parsed);
               if (!parsed.error) { showToast('QR scanned!'); stopScanner(); }
+              stopQrCamera();
+
             },
             () => {}
           );
@@ -1022,7 +1026,18 @@
         document.getElementById('scannerStatusBadge').textContent = 'Idle';
         document.getElementById('startScanBtn').disabled = false;
         document.getElementById('stopScanBtn').disabled = true;
+        document.querySelectorAll('video').forEach((v) => {
+  if (v.srcObject && v.srcObject.getTracks) {
+    v.srcObject.getTracks().forEach((t) => t.stop());
+    v.srcObject = null;
+  }
+});
+
       }
+window.addEventListener('pagehide', () => { stopScanner(); });
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) stopScanner();
+});
 
       window.addEventListener('DOMContentLoaded', () => {
         initPwaSetup();
