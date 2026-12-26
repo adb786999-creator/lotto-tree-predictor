@@ -1,0 +1,1090 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#4f46e5" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Lotto Tree" />
+  <title>Lotto 6/45 • Tree Ending Predictor</title>
+
+  <!-- Inline SVG App Icon (used for manifest & Apple touch icon) -->
+  <link id="appleIconLink" rel="apple-touch-icon" href="" />
+  <link id="manifestLink" rel="manifest" href="" />
+
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Inter', 'system-ui', 'sans-serif'] }
+        }
+      }
+    };
+  </script>
+  <style>
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .ball-yellow { background: linear-gradient(145deg, #fde047, #eab308); color: #422006; }
+    .ball-blue   { background: linear-gradient(145deg, #60a5fa, #2563eb); color: #ffffff; }
+    .ball-red    { background: linear-gradient(145deg, #f87171, #dc2626); color: #ffffff; }
+    .ball-gray   { background: linear-gradient(145deg, #94a3b8, #475569); color: #ffffff; }
+    .ball-green  { background: linear-gradient(145deg, #4ade80, #16a34a); color: #ffffff; }
+
+    .lotto-ball {
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      border-radius: 9999px;
+      font-weight: 700;
+      box-shadow: 0 3px 6px rgba(0, 0, 0, 0.18), inset 0 2px 3px rgba(255, 255, 255, 0.35);
+      flex-shrink: 0;
+    }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+    @keyframes slideUp {
+      from { transform: translate(-50%, 16px); opacity: 0; }
+      to { transform: translate(-50%, 0); opacity: 1; }
+    }
+    .toast-anim { animation: slideUp 0.22s ease-out forwards; }
+
+    #qr-reader { border: none !important; border-radius: 1rem; overflow: hidden; }
+    #qr-reader video { border-radius: 0.75rem; object-fit: cover; }
+  </style>
+</head>
+<body class="bg-slate-100 text-slate-900 dark:bg-slate-950 dark:text-slate-100 min-h-screen transition-colors duration-200 pb-24">
+
+  <!-- Top Header -->
+  <header class="sticky top-0 z-30 bg-white/90 dark:bg-slate-900/90 backdrop-blur-md border-b border-slate-200 dark:border-slate-800">
+    <div class="max-w-xl mx-auto px-4 py-3 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-indigo-500 to-violet-600 flex items-center justify-center text-white font-extrabold text-sm shadow-sm shrink-0">
+          6/45
+        </div>
+        <div class="min-w-0">
+          <h1 class="text-base font-bold leading-tight truncate">Lotto Tree Predictor</h1>
+          <p class="text-xs text-slate-500 dark:text-slate-400 truncate">Ending Tree + Memory + AI Audit</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <button id="installAppBtn" type="button" class="hidden px-2.5 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold transition">
+          Install
+        </button>
+        <button id="themeToggle" type="button" aria-label="Toggle dark mode"
+          class="p-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition active:scale-95">
+          <svg id="iconSun" class="w-5 h-5 hidden" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"/>
+          </svg>
+          <svg id="iconMoon" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"/>
+          </svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-xl mx-auto px-4 pt-4 space-y-5">
+
+    <!-- ==================== TAB 1: MANUAL ENTRY ==================== -->
+    <section id="tab-manual" class="tab-panel space-y-4">
+      <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 shadow-sm border border-slate-200 dark:border-slate-800 space-y-4">
+        <div class="flex items-center justify-between">
+          <h2 class="text-sm font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300">Add Draw Manually</h2>
+          <span class="text-xs font-medium px-2 py-0.5 rounded-full bg-indigo-50 dark:bg-indigo-950 text-indigo-600 dark:text-indigo-300">Auto-Audits Memory</span>
+        </div>
+
+        <form id="manualForm" class="space-y-4" novalidate>
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label for="drawLabel" class="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1">Draw # (optional)</label>
+              <input id="drawLabel" type="number" min="1" placeholder="e.g. 1257"
+                class="w-full px-3 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            </div>
+            <div>
+              <label for="bonusNum" class="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1">Bonus # (optional)</label>
+              <input id="bonusNum" type="number" min="1" max="45" placeholder="1–45"
+                class="w-full px-3 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1.5">6 Winning Numbers</label>
+            <div class="grid grid-cols-6 gap-2">
+              <input type="number" min="1" max="45" inputmode="numeric" placeholder="1" class="num-input w-full py-2.5 text-center rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm font-bold focus:outline-none focus:ring-2 focus:ring-indigo-500" required />
+              <input type="number" min="1" max="45" inputmode="numeric" placeholder="2" class="num-input w-full py-2.5 text-center rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm font-bold focus:outline-none focus:ring-2 focus:ring-indigo-500" required />
+              <input type="number" min="1" max="45" inputmode="numeric" placeholder="3" class="num-input w-full py-2.5 text-center rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm font-bold focus:outline-none focus:ring-2 focus:ring-indigo-500" required />
+              <input type="number" min="1" max="45" inputmode="numeric" placeholder="4" class="num-input w-full py-2.5 text-center rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm font-bold focus:outline-none focus:ring-2 focus:ring-indigo-500" required />
+              <input type="number" min="1" max="45" inputmode="numeric" placeholder="5" class="num-input w-full py-2.5 text-center rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm font-bold focus:outline-none focus:ring-2 focus:ring-indigo-500" required />
+              <input type="number" min="1" max="45" inputmode="numeric" placeholder="6" class="num-input w-full py-2.5 text-center rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm font-bold focus:outline-none focus:ring-2 focus:ring-indigo-500" required />
+            </div>
+          </div>
+
+          <p id="manualError" class="hidden text-xs font-medium text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-950/50 border border-red-200 dark:border-red-900 rounded-xl px-3 py-2"></p>
+
+          <div class="flex gap-2">
+            <button type="submit"
+              class="flex-1 py-3 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-700 active:scale-[0.98] text-white font-semibold text-sm shadow-sm transition">
+              Save Draw & Audit
+            </button>
+            <button type="button" id="clearManualBtn"
+              class="py-3 px-4 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 font-semibold text-sm transition">
+              Clear
+            </button>
+          </div>
+        </form>
+      </div>
+
+      <!-- Saved History + Backup -->
+      <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 shadow-sm border border-slate-200 dark:border-slate-800 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h2 class="text-sm font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300">Saved History (<span id="historyCount">0</span>)</h2>
+          <div class="flex items-center gap-3 text-xs font-semibold">
+            <button id="exportJsonBtn" type="button" class="text-emerald-600 dark:text-emerald-400 hover:underline">Export JSON</button>
+            <label class="text-indigo-600 dark:text-indigo-400 hover:underline cursor-pointer">
+              Import JSON
+              <input id="importJsonInput" type="file" accept="application/json" class="hidden" />
+            </label>
+            <button id="resetSampleBtn" type="button" class="text-slate-500 hover:underline">Reset 3</button>
+          </div>
+        </div>
+        <div id="historyList" class="space-y-2.5"></div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 2: QR SCANNER ==================== -->
+    <section id="tab-scanner" class="tab-panel hidden space-y-4">
+      <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 shadow-sm border border-slate-200 dark:border-slate-800 space-y-4">
+        <div class="flex items-center justify-between">
+          <h2 class="text-sm font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300">Camera QR Scanner</h2>
+          <span id="scannerStatusBadge" class="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">Idle</span>
+        </div>
+
+        <div id="qr-reader-container" class="relative w-full min-h-[220px] rounded-2xl bg-slate-950/5 dark:bg-slate-950 border-2 border-dashed border-slate-300 dark:border-slate-700 flex flex-col items-center justify-center overflow-hidden p-2">
+          <div id="qr-reader" class="w-full"></div>
+          <div id="qr-placeholder" class="text-center p-6 space-y-2">
+            <p class="text-xs text-slate-500 dark:text-slate-400">Tap <strong>Start Camera</strong> to scan a Korean Lotto 6/45 QR ticket (HTTPS/localhost required).</p>
+          </div>
+        </div>
+
+        <div class="flex gap-2">
+          <button id="startScanBtn" type="button"
+            class="flex-1 py-3 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:scale-[0.98] text-white font-semibold text-sm shadow-sm transition">
+            Start Camera
+          </button>
+          <button id="stopScanBtn" type="button" disabled
+            class="flex-1 py-3 px-4 rounded-xl bg-slate-200 dark:bg-slate-800 text-slate-400 font-semibold text-sm transition disabled:opacity-60">
+            Stop Camera
+          </button>
+        </div>
+
+        <label class="block w-full py-2.5 px-4 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-center text-xs font-semibold text-slate-700 dark:text-slate-200 cursor-pointer transition">
+          Scan QR Image File (Fallback)
+          <input id="qrFileInput" type="file" accept="image/*" class="hidden" />
+        </label>
+
+        <p id="scannerError" class="hidden text-xs font-medium text-amber-700 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/50 border border-amber-200 dark:border-amber-900 rounded-xl px-3 py-2"></p>
+      </div>
+
+      <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 shadow-sm border border-slate-200 dark:border-slate-800 space-y-3">
+        <div class="flex items-center justify-between">
+          <h2 class="text-sm font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300">Paste QR URL / Code</h2>
+          <button id="loadSampleQrBtn" type="button" class="text-xs font-semibold text-indigo-600 dark:text-indigo-400 hover:underline">Try Sample QR</button>
+        </div>
+        <textarea id="qrManualInput" rows="2" placeholder="http://m.dhlottery.co.kr/?v=1256q091015212340q041416233145..."
+          class="w-full p-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs font-mono focus:outline-none focus:ring-2 focus:ring-indigo-500"></textarea>
+        <button id="parseQrBtn" type="button"
+          class="w-full py-2.5 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-700 active:scale-[0.98] text-white font-semibold text-sm transition">
+          Parse Ticket Rows
+        </button>
+      </div>
+
+      <div id="scannedResultsCard" class="hidden bg-white dark:bg-slate-900 rounded-2xl p-4 shadow-sm border border-slate-200 dark:border-slate-800 space-y-3">
+        <div class="flex items-center justify-between">
+          <h3 class="text-sm font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300">Scanned Ticket Rows</h3>
+          <span id="scannedDrawBadge" class="text-xs font-semibold px-2 py-0.5 rounded-full bg-indigo-50 dark:bg-indigo-950 text-indigo-600 dark:text-indigo-300"></span>
+        </div>
+        <div id="scannedRowsList" class="space-y-2.5"></div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 3: TREE PREDICTOR & AI AUDIT ==================== -->
+    <section id="tab-tree" class="tab-panel hidden space-y-4">
+
+      <!-- Missing Numbers (Last 5 Draws) -->
+      <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 shadow-sm border border-slate-200 dark:border-slate-800 space-y-2.5">
+        <div class="flex items-center justify-between">
+          <h2 class="text-sm font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300">Missing Numbers (Last 5 Draws)</h2>
+          <span id="missingCountBadge" class="text-xs font-bold px-2 py-0.5 rounded-full bg-rose-100 dark:bg-rose-950 text-rose-700 dark:text-rose-300">0</span>
+        </div>
+        <p class="text-[11px] text-slate-500 dark:text-slate-400">Numbers 1–45 that did not appear in the most recent 5 saved draws.</p>
+        <div id="missingNumbersList" class="flex flex-wrap gap-1.5"></div>
+      </div>
+
+      <!-- Ending Column Count Trend (3, 4, 5, 6 cols) -->
+      <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 shadow-sm border border-slate-200 dark:border-slate-800 space-y-3">
+        <div class="flex items-center justify-between gap-2">
+          <div>
+            <h2 class="text-sm font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300">Active Column Trend</h2>
+            <p id="colTrendText" class="text-[11px] text-slate-500 dark:text-slate-400"></p>
+          </div>
+          <label class="flex items-center gap-1.5 text-xs font-semibold">
+            <span>Target Cols:</span>
+            <select id="targetColCount" class="px-2 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700">
+              <option value="auto">Auto</option>
+              <option value="3">3</option>
+              <option value="4">4</option>
+              <option value="5" selected>5</option>
+              <option value="6">6</option>
+            </select>
+          </label>
+        </div>
+        <div id="treeInputDraws" class="space-y-2"></div>
+      </div>
+
+      <!-- 10-Column Tree Grid -->
+      <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 shadow-sm border border-slate-200 dark:border-slate-800 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h2 class="text-sm font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300">10-Column Tree Grid</h2>
+          <div class="flex flex-wrap items-center gap-2 text-[11px] font-medium">
+            <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-indigo-600"></span> Core</span>
+            <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-amber-400"></span> ±1 Shift</span>
+            <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span> Prev</span>
+          </div>
+        </div>
+        <div id="treeColumnGrid" class="grid grid-cols-5 gap-2"></div>
+        <p id="treeSummaryText" class="text-xs text-slate-600 dark:text-slate-400"></p>
+      </div>
+
+      <!-- Prediction Generator + Memory -->
+      <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 shadow-sm border border-slate-200 dark:border-slate-800 space-y-4">
+        <div class="flex items-center justify-between gap-2">
+          <div>
+            <h2 class="text-sm font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300">Predictions (Auto-Memorized)</h2>
+            <p id="weightsSummary" class="text-[11px] text-slate-500 dark:text-slate-400"></p>
+          </div>
+          <button id="generatePredBtn" type="button"
+            class="py-2.5 px-4 rounded-xl bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-700 hover:to-violet-700 active:scale-[0.98] text-white font-semibold text-xs sm:text-sm shadow-sm transition shrink-0">
+            Generate & Save
+          </button>
+        </div>
+        <div id="predictionSetsList" class="space-y-3"></div>
+      </div>
+
+      <!-- AI Mistake Analyzer & Memory Log -->
+      <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 shadow-sm border border-slate-200 dark:border-slate-800 space-y-3">
+        <div class="flex items-center justify-between gap-2">
+          <h2 class="text-sm font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300">AI Mistake Analyzer</h2>
+          <div class="flex items-center gap-2">
+            <button id="auditLatestBtn" type="button" class="text-xs font-semibold text-indigo-600 dark:text-indigo-400 hover:underline">Audit vs Latest</button>
+            <button id="clearMemoryBtn" type="button" class="text-xs font-semibold text-rose-600 dark:text-rose-400 hover:underline">Clear Memory</button>
+          </div>
+        </div>
+        <div id="memoryAuditList" class="space-y-2.5"></div>
+      </div>
+
+      <!-- 1–45 Pool by Ending Column -->
+      <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 shadow-sm border border-slate-200 dark:border-slate-800 space-y-3">
+        <h2 class="text-sm font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300">1–45 Pool by Ending Column</h2>
+        <div id="columnPoolList" class="space-y-2"></div>
+      </div>
+
+      <div class="rounded-2xl p-3.5 bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-900/70 text-xs text-amber-800 dark:text-amber-200 leading-relaxed">
+        <strong>Reminder:</strong> Lotto 6/45 draws are independent and random. Memory logs and adaptive weights help you track your own ending-tree rules—they cannot predict or guarantee winning numbers.
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Bottom Nav -->
+  <nav class="fixed bottom-0 left-0 right-0 z-30 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-t border-slate-200 dark:border-slate-800">
+    <div class="max-w-xl mx-auto grid grid-cols-3">
+      <button type="button" data-tab="tab-manual" class="nav-btn flex flex-col items-center justify-center py-2.5 px-2 text-indigo-600 dark:text-indigo-400 transition">
+        <span class="text-xs font-semibold">Manual</span>
+      </button>
+      <button type="button" data-tab="tab-scanner" class="nav-btn flex flex-col items-center justify-center py-2.5 px-2 text-slate-500 dark:text-slate-400 transition">
+        <span class="text-xs font-semibold">QR Scan</span>
+      </button>
+      <button type="button" data-tab="tab-tree" class="nav-btn flex flex-col items-center justify-center py-2.5 px-2 text-slate-500 dark:text-slate-400 transition">
+        <span class="text-xs font-semibold">Tree & AI</span>
+      </button>
+    </div>
+  </nav>
+
+  <div id="toast" class="hidden fixed bottom-20 left-1/2 -translate-x-1/2 z-50 px-4 py-2.5 rounded-xl bg-slate-900 dark:bg-white text-white dark:text-slate-900 text-xs font-semibold shadow-lg whitespace-nowrap toast-anim"></div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      const DRAWS_KEY = 'lotto645_tree_draws_v2';
+      const MEMORY_KEY = 'lotto645_tree_memory_v2';
+      const WEIGHTS_KEY = 'lotto645_tree_weights_v2';
+      const THEME_KEY = 'lotto645_tree_theme_v1';
+
+      const DEFAULT_DRAWS = [
+        { id: 'd1256', drawNo: 1256, numbers: [9, 10, 15, 21, 23, 40], bonus: 28, source: 'Default' },
+        { id: 'd1255', drawNo: 1255, numbers: [4, 14, 16, 23, 31, 45], bonus: null, source: 'Default' },
+        { id: 'd1254', drawNo: 1254, numbers: [24, 33, 36, 39, 41, 43], bonus: null, source: 'Default' }
+      ];
+
+      const DEFAULT_WEIGHTS = { core: 1.0, shift: 1.0, prev: 1.0, cold: 1.0 };
+
+      let draws = [];
+      let memory = [];
+      let weights = { ...DEFAULT_WEIGHTS };
+      let currentSets = [];
+      let html5QrCode = null;
+      let isScanning = false;
+      let isStartingScan = false;
+      let deferredInstallPrompt = null;
+
+      function initPwaSetup() {
+        const svgIcon = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192"><rect width="192" height="192" rx="42" fill="#4f46e5"/><text x="96" y="114" text-anchor="middle" fill="#ffffff" font-family="Inter,Arial,sans-serif" font-size="56" font-weight="800">6/45</text></svg>`;
+        const iconUrl = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svgIcon);
+        document.getElementById('appleIconLink').href = iconUrl;
+
+        if (window.location.protocol === 'https:' || window.location.hostname === 'localhost') {
+          const manifest = {
+            name: 'Lotto 6/45 Tree Predictor',
+            short_name: 'Lotto Tree',
+            start_url: './',
+            display: 'standalone',
+            background_color: '#0f172a',
+            theme_color: '#4f46e5',
+            icons: [{ src: iconUrl, sizes: '192x192 512x512', type: 'image/svg+xml', purpose: 'any maskable' }]
+          };
+          const manifestBlob = new Blob([JSON.stringify(manifest)], { type: 'application/manifest+json' });
+          document.getElementById('manifestLink').href = URL.createObjectURL(manifestBlob);
+
+          if ('serviceWorker' in navigator) {
+            const swCode = `
+              const CACHE = 'lotto-tree-pwa-v1';
+              self.addEventListener('install', e => {
+                e.waitUntil(caches.open(CACHE).then(c => c.addAll(['./'])).catch(() => {}));
+                self.skipWaiting();
+              });
+              self.addEventListener('fetch', e => {
+                if (e.request.method !== 'GET') return;
+                e.respondWith(
+                  fetch(e.request).then(res => {
+                    const copy = res.clone();
+                    caches.open(CACHE).then(c => c.put(e.request, copy)).catch(() => {});
+                    return res;
+                  }).catch(() => caches.match(e.request))
+                );
+              });
+            `;
+            const swUrl = URL.createObjectURL(new Blob([swCode], { type: 'application/javascript' }));
+            navigator.serviceWorker.register(swUrl).catch(() => {});
+          }
+        }
+
+        const installBtn = document.getElementById('installAppBtn');
+        window.addEventListener('beforeinstallprompt', (e) => {
+          e.preventDefault();
+          deferredInstallPrompt = e;
+          installBtn.classList.remove('hidden');
+        });
+        installBtn.addEventListener('click', async () => {
+          if (!deferredInstallPrompt) return;
+          deferredInstallPrompt.prompt();
+          await deferredInstallPrompt.userChoice.catch(() => {});
+          deferredInstallPrompt = null;
+          installBtn.classList.add('hidden');
+        });
+      }
+
+      function getEnding(num) {
+        const mod = num % 10;
+        return mod === 0 ? 10 : mod;
+      }
+
+      function getBallColorClass(num) {
+        if (num <= 10) return 'ball-yellow';
+        if (num <= 20) return 'ball-blue';
+        if (num <= 30) return 'ball-red';
+        if (num <= 40) return 'ball-gray';
+        return 'ball-green';
+      }
+
+      function renderBallHTML(num, sizeClass = 'w-9 h-9 text-sm', showEnding = false) {
+        const ending = getEnding(num);
+        const badge = showEnding ? `<span class="text-[9px] font-semibold leading-none opacity-80 mt-0.5">c${ending}</span>` : '';
+        return `<span class="lotto-ball ${getBallColorClass(num)} ${sizeClass}" title="Number ${num} (Col ${ending})">
+          <span class="leading-none">${num}</span>${badge}
+        </span>`;
+      }
+
+      function showToast(msg) {
+        const el = document.getElementById('toast');
+        el.textContent = msg;
+        el.classList.remove('hidden');
+        clearTimeout(showToast._timer);
+        showToast._timer = setTimeout(() => el.classList.add('hidden'), 2600);
+      }
+
+      function shuffle(arr) {
+        const a = [...arr];
+        for (let i = a.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [a[i], a[j]] = [a[j], a[i]];
+        }
+        return a;
+      }
+
+      function loadAll() {
+        try {
+          const d = JSON.parse(localStorage.getItem(DRAWS_KEY));
+          draws = Array.isArray(d) && d.length ? d : JSON.parse(JSON.stringify(DEFAULT_DRAWS));
+        } catch { draws = JSON.parse(JSON.stringify(DEFAULT_DRAWS)); }
+
+        try {
+          const m = JSON.parse(localStorage.getItem(MEMORY_KEY));
+          memory = Array.isArray(m) ? m : [];
+        } catch { memory = []; }
+
+        try {
+          const w = JSON.parse(localStorage.getItem(WEIGHTS_KEY));
+          weights = w && typeof w === 'object' ? { ...DEFAULT_WEIGHTS, ...w } : { ...DEFAULT_WEIGHTS };
+        } catch { weights = { ...DEFAULT_WEIGHTS }; }
+      }
+
+      function saveAll() {
+        try {
+          localStorage.setItem(DRAWS_KEY, JSON.stringify(draws));
+          localStorage.setItem(MEMORY_KEY, JSON.stringify(memory));
+          localStorage.setItem(WEIGHTS_KEY, JSON.stringify(weights));
+        } catch (e) { console.warn(e); }
+      }
+
+      function getNumbersForEnding(col) {
+        const out = [];
+        for (let n = 1; n <= 45; n++) if (getEnding(n) === col) out.push(n);
+        return out;
+      }
+
+      function getMissingLastNDraws(n = 5) {
+        const recent = draws.slice(0, n);
+        const seen = new Set(recent.flatMap((d) => d.numbers));
+        const missing = [];
+        for (let x = 1; x <= 45; x++) if (!seen.has(x)) missing.push(x);
+        return { missing, count: recent.length };
+      }
+
+      function pickUniqueFromPool(pool, count, existing = []) {
+        const chosen = [...existing];
+        for (const n of shuffle(pool.filter((x) => !chosen.includes(x)))) {
+          if (chosen.length >= count) break;
+          chosen.push(n);
+        }
+        if (chosen.length < count) {
+          const fallback = shuffle(Array.from({ length: 45 }, (_, i) => i + 1).filter((x) => !chosen.includes(x)));
+          for (const n of fallback) {
+            if (chosen.length >= count) break;
+            chosen.push(n);
+          }
+        }
+        return chosen.sort((a, b) => a - b);
+      }
+
+      function initTheme() {
+        const saved = localStorage.getItem(THEME_KEY);
+        const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+        applyTheme(saved ? saved === 'dark' : prefersDark);
+        document.getElementById('themeToggle').addEventListener('click', () => {
+          applyTheme(!document.documentElement.classList.contains('dark'));
+        });
+      }
+
+      function applyTheme(dark) {
+        document.documentElement.classList.toggle('dark', dark);
+        document.getElementById('iconSun').classList.toggle('hidden', !dark);
+        document.getElementById('iconMoon').classList.toggle('hidden', dark);
+        try { localStorage.setItem(THEME_KEY, dark ? 'dark' : 'light'); } catch {}
+      }
+
+      function initTabs() {
+        const btns = document.querySelectorAll('.nav-btn');
+        btns.forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const target = btn.getAttribute('data-tab');
+            document.querySelectorAll('.tab-panel').forEach((p) => p.classList.add('hidden'));
+            document.getElementById(target).classList.remove('hidden');
+            btns.forEach((b) => {
+              b.classList.remove('text-indigo-600', 'dark:text-indigo-400');
+              b.classList.add('text-slate-500', 'dark:text-slate-400');
+            });
+            btn.classList.add('text-indigo-600', 'dark:text-indigo-400');
+            btn.classList.remove('text-slate-500', 'dark:text-slate-400');
+            if (target !== 'tab-scanner' && isScanning) stopScanner();
+            if (target === 'tab-tree') renderTreeAnalysis();
+          });
+        });
+      }
+
+      function computeTreeState() {
+        const latest = draws[0] || null;
+        const prev = draws[1] || null;
+        const coreSet = new Set(latest ? latest.numbers.map(getEnding) : []);
+        const prevSet = new Set(prev ? prev.numbers.map(getEnding) : []);
+        const shiftSet = new Set();
+
+        coreSet.forEach((col) => {
+          const left = col === 1 ? 10 : col - 1;
+          const right = col === 10 ? 1 : col + 1;
+          if (!coreSet.has(left)) shiftSet.add(left);
+          if (!coreSet.has(right)) shiftSet.add(right);
+        });
+
+        const activeSet = new Set([...coreSet, ...shiftSet]);
+        const coldSet = new Set();
+        for (let c = 1; c <= 10; c++) if (!activeSet.has(c) && !prevSet.has(c)) coldSet.add(c);
+
+        return { latest, prev, coreSet, prevSet, shiftSet, activeSet, coldSet };
+      }
+
+      function auditDrawAgainstMemory(actualDraw) {
+        if (!actualDraw || !memory.length) return 0;
+        const actualSet = new Set(actualDraw.numbers);
+        const actualCols = new Set(actualDraw.numbers.map(getEnding));
+        let auditedCount = 0;
+
+        memory.forEach((entry) => {
+          if (entry.auditedDrawId === actualDraw.id) return;
+          if (entry.targetDrawNo && actualDraw.drawNo && entry.targetDrawNo !== actualDraw.drawNo) return;
+
+          const setReports = entry.sets.map((s) => {
+            const hits = s.numbers.filter((n) => actualSet.has(n));
+            const predCols = new Set(s.numbers.map(getEnding));
+            const colHits = [...actualCols].filter((c) => predCols.has(c));
+            const missedCols = [...actualCols].filter((c) => !predCols.has(c));
+
+            const state = computeTreeState();
+            const coreHit = hits.filter((n) => state.coreSet.has(getEnding(n))).length;
+            const shiftHit = hits.filter((n) => state.shiftSet.has(getEnding(n))).length;
+            const prevHit = hits.filter((n) => state.prevSet.has(getEnding(n))).length;
+
+            if (coreHit > shiftHit) weights.core = Math.min(1.6, +(weights.core + 0.05).toFixed(2));
+            else weights.shift = Math.min(1.6, +(weights.shift + 0.05).toFixed(2));
+            if (prevHit >= 1) weights.prev = Math.min(1.6, +(weights.prev + 0.04).toFixed(2));
+            if (missedCols.length >= 3) weights.cold = Math.min(1.6, +(weights.cold + 0.05).toFixed(2));
+
+            const diagnosis = hits.length >= 3
+              ? 'Strong hit — keep ending mix.'
+              : missedCols.length >= 3
+                ? `Missed ending cols [${missedCols.join(', ')}]; widen ±1 shift & cold hedge.`
+                : `Columns mostly aligned (${colHits.length}/${actualCols.size}); tighten number filter.`;
+
+            return { name: s.name, hits, colHitCount: colHits.length, totalCols: actualCols.size, missedCols, diagnosis };
+          });
+
+          entry.auditedDrawId = actualDraw.id;
+          entry.auditedDrawNo = actualDraw.drawNo;
+          entry.report = setReports;
+          auditedCount++;
+        });
+
+        if (auditedCount > 0) saveAll();
+        return auditedCount;
+      }
+
+      function generatePredictionSets(memorize = true) {
+        const state = computeTreeState();
+        const container = document.getElementById('predictionSetsList');
+        if (!state.latest) {
+          container.innerHTML = '';
+          return;
+        }
+
+        const selectVal = document.getElementById('targetColCount').value;
+        const recentColCounts = draws.slice(0, 5).map((d) => new Set(d.numbers.map(getEnding)).size);
+        const avgCols = recentColCounts.length
+          ? Math.max(3, Math.min(6, Math.round(recentColCounts.reduce((a, b) => a + b, 0) / recentColCounts.length)))
+          : 5;
+        const targetCols = selectVal === 'auto' ? avgCols : Number(selectVal);
+
+        const coreNums = [...state.coreSet].flatMap(getNumbersForEnding);
+        const shiftNums = [...state.shiftSet].flatMap(getNumbersForEnding);
+        const activeNums = [...new Set([...coreNums, ...shiftNums])];
+        const { missing } = getMissingLastNDraws(5);
+        const prevCarry = state.prev ? state.prev.numbers : [];
+
+        const coreQuota = weights.core >= weights.shift ? 3 : 2;
+        const shiftQuota = 6 - coreQuota;
+
+        const sets = [
+          {
+            name: `Set A — Core + Carry (${targetCols}c trend)`,
+            badge: 'Core',
+            badgeClass: 'bg-indigo-100 dark:bg-indigo-950 text-indigo-700 dark:text-indigo-300',
+            numbers: pickUniqueFromPool(coreNums, 6, shuffle(state.latest.numbers).slice(0, 2))
+          },
+          {
+            name: 'Set B — Adaptive Blend',
+            badge: 'Adaptive',
+            badgeClass: 'bg-violet-100 dark:bg-violet-950 text-violet-700 dark:text-violet-300',
+            numbers: pickUniqueFromPool(shiftNums, 6, pickUniqueFromPool(coreNums, coreQuota))
+          },
+          {
+            name: 'Set C — ±1 Shift Focus',
+            badge: '±1 Shift',
+            badgeClass: 'bg-amber-100 dark:bg-amber-950 text-amber-800 dark:text-amber-200',
+            numbers: pickUniqueFromPool(activeNums, 6, shuffle(shiftNums).slice(0, shiftQuota + 1))
+          },
+          {
+            name: 'Set D — 2-Draw Overlap',
+            badge: 'Overlap',
+            badgeClass: 'bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300',
+            numbers: pickUniqueFromPool(activeNums, 6, shuffle([...new Set([...state.latest.numbers, ...prevCarry])]).slice(0, 2))
+          },
+          {
+            name: 'Set E — Missing-5 Hedge',
+            badge: 'Missing-5',
+            badgeClass: 'bg-rose-100 dark:bg-rose-950 text-rose-700 dark:text-rose-300',
+            numbers: pickUniqueFromPool(activeNums, 6, shuffle(missing).slice(0, Math.min(2, missing.length)))
+          }
+        ];
+
+        currentSets = sets;
+
+        container.innerHTML = sets.map((s) => {
+          const balls = s.numbers.map((n) => renderBallHTML(n, 'w-10 h-10 text-xs', true)).join('');
+          return `<div class="rounded-xl p-3 bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700/80 space-y-2">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-xs font-bold truncate">${s.name}</span>
+              <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full ${s.badgeClass}">${s.badge}</span>
+            </div>
+            <div class="flex items-center gap-2 flex-wrap">${balls}</div>
+          </div>`;
+        }).join('');
+
+        if (memorize) {
+          const targetDrawNo = state.latest.drawNo ? state.latest.drawNo + 1 : null;
+          memory.unshift({
+            id: 'mem_' + Date.now(),
+            createdAt: new Date().toISOString(),
+            baseDrawNo: state.latest.drawNo,
+            targetDrawNo,
+            targetCols,
+            weights: { ...weights },
+            sets: sets.map((s) => ({ name: s.name, numbers: s.numbers })),
+            auditedDrawId: null,
+            report: null
+          });
+          memory = memory.slice(0, 20);
+          saveAll();
+          renderMemoryAudit();
+        }
+
+        document.getElementById('weightsSummary').textContent =
+          `Weights — Core ${weights.core.toFixed(2)} · Shift ${weights.shift.toFixed(2)} · Prev ${weights.prev.toFixed(2)} · Cold ${weights.cold.toFixed(2)}`;
+      }
+
+      function renderMemoryAudit() {
+        const el = document.getElementById('memoryAuditList');
+        if (!memory.length) {
+          el.innerHTML = `<p class="text-xs text-slate-500 dark:text-slate-400">No memorized predictions yet. Tap <strong>Generate & Save</strong> above.</p>`;
+          return;
+        }
+
+        el.innerHTML = memory.slice(0, 5).map((entry) => {
+          const header = entry.targetDrawNo ? `Target Draw #${entry.targetDrawNo}` : `After #${entry.baseDrawNo || 'Entry'}`;
+          const status = entry.auditedDrawNo
+            ? `<span class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300">Audited vs #${entry.auditedDrawNo}</span>`
+            : `<span class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-slate-200 dark:bg-slate-700 text-slate-600 dark:text-slate-300">Pending Draw</span>`;
+
+          const reportHtml = entry.report
+            ? entry.report.map((r) => `<div class="text-[11px] flex flex-wrap items-center justify-between gap-1 py-1 border-t border-slate-200/70 dark:border-slate-700/60">
+                <span class="font-semibold">${r.name.split('—')[0].trim()}: <span class="text-indigo-600 dark:text-indigo-400">${r.hits.length} hits</span> (${r.colHitCount}/${r.totalCols} cols)</span>
+                <span class="text-slate-500 dark:text-slate-400">${r.diagnosis}</span>
+              </div>`).join('')
+            : '';
+
+          return `<div class="rounded-xl p-3 bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700/80 space-y-1.5">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-xs font-bold">${header}</span>
+              ${status}
+            </div>
+            ${reportHtml}
+          </div>`;
+        }).join('');
+      }
+
+      function renderHistory() {
+        const container = document.getElementById('historyList');
+        document.getElementById('historyCount').textContent = draws.length;
+        if (!draws.length) {
+          container.innerHTML = `<p class="text-center text-xs text-slate-500 py-6">No saved draws yet.</p>`;
+          return;
+        }
+        container.innerHTML = draws.map((d, idx) => {
+          const cols = [...new Set(d.numbers.map(getEnding))].sort((a, b) => a - b);
+          const balls = d.numbers.map((n) => renderBallHTML(n, 'w-8 h-8 text-xs')).join('');
+          return `<div class="rounded-xl p-3 bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700/80 space-y-2">
+            <div class="flex items-center justify-between">
+              <div class="flex items-center gap-2">
+                <span class="text-xs font-bold">${d.drawNo ? `Draw #${d.drawNo}` : `Entry #${draws.length - idx}`}</span>
+                <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-indigo-100 dark:bg-indigo-900/60 text-indigo-700 dark:text-indigo-300">${cols.length} Cols</span>
+              </div>
+              <button type="button" data-delete-id="${d.id}" class="delete-draw-btn text-xs text-slate-400 hover:text-red-500">Delete</button>
+            </div>
+            <div class="flex items-center gap-1.5 flex-wrap">${balls}</div>
+            <div class="text-[11px] text-slate-500 dark:text-slate-400">Endings: <strong>${cols.join(', ')}</strong></div>
+          </div>`;
+        }).join('');
+
+        container.querySelectorAll('.delete-draw-btn').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            draws = draws.filter((d) => d.id !== btn.getAttribute('data-delete-id'));
+            saveAll();
+            renderHistory();
+            renderTreeAnalysis();
+            showToast('Draw removed.');
+          });
+        });
+      }
+
+      function renderTreeAnalysis() {
+        const { missing, count } = getMissingLastNDraws(5);
+        document.getElementById('missingCountBadge').textContent = `${missing.length} / 5 draws`;
+        document.getElementById('missingNumbersList').innerHTML = count
+          ? missing.map((n) => `<span class="inline-flex items-center justify-center w-8 h-8 rounded-full text-xs font-bold bg-rose-50 dark:bg-rose-950/70 text-rose-700 dark:text-rose-200 border border-rose-200 dark:border-rose-800">${n}</span>`).join('')
+          : `<span class="text-xs text-slate-500">Add draws to calculate missing numbers.</span>`;
+
+        const colCounts = draws.slice(0, 5).map((d) => new Set(d.numbers.map(getEnding)).size);
+        document.getElementById('colTrendText').textContent = colCounts.length
+          ? `Last ${colCounts.length} draws used [${colCounts.join(', ')}] unique ending columns.`
+          : 'No trend data yet.';
+
+        const state = computeTreeState();
+        const inputEl = document.getElementById('treeInputDraws');
+        const gridEl = document.getElementById('treeColumnGrid');
+        const poolEl = document.getElementById('columnPoolList');
+
+        if (!state.latest) {
+          inputEl.innerHTML = '';
+          gridEl.innerHTML = '';
+          poolEl.innerHTML = '';
+          return;
+        }
+
+        const rows = [
+          `<div class="rounded-xl p-2.5 bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700/80 space-y-1.5">
+            <div class="text-xs font-bold">Latest ${state.latest.drawNo ? `#${state.latest.drawNo}` : ''} (${new Set(state.latest.numbers.map(getEnding)).size} cols)</div>
+            <div class="flex items-center gap-1.5 flex-wrap">${state.latest.numbers.map((n) => renderBallHTML(n, 'w-8 h-8 text-xs', true)).join('')}</div>
+          </div>`
+        ];
+        if (state.prev) {
+          rows.push(`<div class="rounded-xl p-2.5 bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700/80 space-y-1.5">
+            <div class="text-xs font-bold">Previous ${state.prev.drawNo ? `#${state.prev.drawNo}` : ''} (${new Set(state.prev.numbers.map(getEnding)).size} cols)</div>
+            <div class="flex items-center gap-1.5 flex-wrap">${state.prev.numbers.map((n) => renderBallHTML(n, 'w-8 h-8 text-xs', true)).join('')}</div>
+          </div>`);
+        }
+        inputEl.innerHTML = rows.join('');
+
+        let gridHtml = '';
+        for (let col = 1; col <= 10; col++) {
+          const isCore = state.coreSet.has(col);
+          const isShift = state.shiftSet.has(col);
+          const isPrev = state.prevSet.has(col);
+          let cls = 'bg-slate-50 dark:bg-slate-800/60 border-slate-200 dark:border-slate-700 text-slate-400';
+          let lbl = 'Cold';
+          if (isCore) { cls = 'bg-indigo-600 border-indigo-600 text-white'; lbl = 'Core'; }
+          else if (isShift) { cls = 'bg-amber-100 dark:bg-amber-950/70 border-amber-400 text-amber-900 dark:text-amber-200'; lbl = '±1 Shift'; }
+          else if (isPrev) { cls = 'bg-emerald-50 dark:bg-emerald-950/60 border-emerald-400 text-emerald-800 dark:text-emerald-200'; lbl = 'Prev'; }
+          gridHtml += `<div class="rounded-xl p-2.5 border text-center flex flex-col items-center gap-0.5 ${cls}">
+            <span class="text-base font-extrabold leading-none">${col}</span>
+            <span class="text-[10px] font-semibold">${col === 10 ? '(0) ' : ''}${lbl}</span>
+          </div>`;
+        }
+        gridEl.innerHTML = gridHtml;
+
+        document.getElementById('treeSummaryText').innerHTML =
+          `<strong>Core:</strong> [${[...state.coreSet].sort((a,b)=>a-b).join(', ')}] · <strong>±1 Shift:</strong> [${[...state.shiftSet].sort((a,b)=>a-b).join(', ') || 'None'}]`;
+
+        let poolHtml = '';
+        for (let col = 1; col <= 10; col++) {
+          const nums = getNumbersForEnding(col);
+          const chips = nums.map((n) => {
+            const hit = state.latest.numbers.includes(n);
+            const cls = hit
+              ? 'ring-2 ring-indigo-500 font-extrabold bg-indigo-50 dark:bg-indigo-950 text-indigo-700 dark:text-indigo-200'
+              : 'bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700';
+            return `<span class="inline-flex items-center justify-center w-8 h-8 rounded-full text-xs ${cls}">${n}</span>`;
+          }).join('');
+          poolHtml += `<div class="flex items-center justify-between gap-2 p-2 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200/70 dark:border-slate-700/60">
+            <span class="text-xs font-bold w-14 shrink-0">Col ${col}</span>
+            <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar">${chips}</div>
+          </div>`;
+        }
+        poolEl.innerHTML = poolHtml;
+
+        if (!currentSets.length) generatePredictionSets(false);
+        renderMemoryAudit();
+      }
+
+      function initManualForm() {
+        const form = document.getElementById('manualForm');
+        const errEl = document.getElementById('manualError');
+        const inputs = Array.from(document.querySelectorAll('.num-input'));
+
+        inputs.forEach((inp, idx) => {
+          inp.addEventListener('input', () => {
+            if (inp.value.length >= 2 && idx < inputs.length - 1) inputs[idx + 1].focus();
+          });
+        });
+
+        form.addEventListener('submit', (e) => {
+          e.preventDefault();
+          errEl.classList.add('hidden');
+          const values = inputs.map((i) => Number(i.value.trim()));
+          if (values.some((v) => !Number.isInteger(v) || v < 1 || v > 45) || new Set(values).size !== 6) {
+            errEl.textContent = 'Enter 6 unique whole numbers between 1 and 45.';
+            errEl.classList.remove('hidden');
+            return;
+          }
+          const bonusRaw = document.getElementById('bonusNum').value.trim();
+          const bonus = bonusRaw !== '' ? Number(bonusRaw) : null;
+          const drawRaw = document.getElementById('drawLabel').value.trim();
+          const drawNo = drawRaw !== '' && /^\d+$/.test(drawRaw) ? Number(drawRaw) : null;
+
+          const newDraw = { id: 'd_' + Date.now(), drawNo, numbers: values.sort((a, b) => a - b), bonus, source: 'Manual' };
+          draws.unshift(newDraw);
+          const audited = auditDrawAgainstMemory(newDraw);
+          saveAll();
+          renderHistory();
+          renderTreeAnalysis();
+          form.reset();
+          showToast(audited ? `Saved & audited ${audited} memorized set(s)!` : 'Draw saved to history!');
+        });
+
+        document.getElementById('clearManualBtn').addEventListener('click', () => { form.reset(); errEl.classList.add('hidden'); });
+        document.getElementById('resetSampleBtn').addEventListener('click', () => {
+          draws = JSON.parse(JSON.stringify(DEFAULT_DRAWS));
+          saveAll();
+          renderHistory();
+          renderTreeAnalysis();
+          showToast('Restored default draws.');
+        });
+
+        document.getElementById('exportJsonBtn').addEventListener('click', () => {
+          const blob = new Blob([JSON.stringify({ draws, memory, weights }, null, 2)], { type: 'application/json' });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = 'lotto_tree_backup.json';
+          a.click();
+          URL.revokeObjectURL(url);
+          showToast('Exported JSON backup.');
+        });
+
+        document.getElementById('importJsonInput').addEventListener('change', (e) => {
+          const file = e.target.files?.[0];
+          if (!file) return;
+          const reader = new FileReader();
+          reader.onload = () => {
+            try {
+              const data = JSON.parse(reader.result);
+              if (Array.isArray(data.draws)) draws = data.draws;
+              if (Array.isArray(data.memory)) memory = data.memory;
+              if (data.weights) weights = { ...DEFAULT_WEIGHTS, ...data.weights };
+              saveAll();
+              renderHistory();
+              renderTreeAnalysis();
+              showToast('Imported JSON backup.');
+            } catch { showToast('Invalid JSON file.'); }
+          };
+          reader.readAsText(file);
+        });
+      }
+
+      function parseLottoQrString(rawText) {
+        const text = (rawText || '').trim();
+        if (!text) return { error: 'Paste or scan a QR code first.' };
+        const vMatch = text.match(/v=([^&\s]+)/i);
+        const payload = vMatch ? vMatch[1] : text;
+        const drawNo = vMatch ? Number((payload.split(/q/i)[0] || '').replace(/\D/g, '')) || null : null;
+
+        const matches = [...payload.matchAll(/q(\d{12,})/gi)];
+        const rows = [];
+        for (const m of matches) {
+          const slice = m[1].slice(0, 12);
+          const nums = [];
+          for (let i = 0; i < 12; i += 2) nums.push(Number(slice.slice(i, i + 2)));
+          if (nums.every((n) => n >= 1 && n <= 45) && new Set(nums).size === 6) rows.push(nums.sort((a, b) => a - b));
+        }
+
+        if (!rows.length) {
+          const fallback = text.match(/\b([1-9]|[1-3][0-9]|4[0-5])\b/g);
+          if (fallback && fallback.length >= 6) {
+            const u = [];
+            for (const s of fallback) {
+              const n = Number(s);
+              if (!u.includes(n)) u.push(n);
+              if (u.length === 6) break;
+            }
+            if (u.length === 6) rows.push(u.sort((a, b) => a - b));
+          }
+        }
+        return rows.length ? { drawNo, rows } : { error: 'Could not extract valid 6-number rows.' };
+      }
+
+      function displayScannedResults(parsed) {
+        const card = document.getElementById('scannedResultsCard');
+        const errEl = document.getElementById('scannerError');
+        if (parsed.error) {
+          errEl.textContent = parsed.error;
+          errEl.classList.remove('hidden');
+          card.classList.add('hidden');
+          return;
+        }
+        errEl.classList.add('hidden');
+        card.classList.remove('hidden');
+        document.getElementById('scannedDrawBadge').textContent = parsed.drawNo ? `Draw #${parsed.drawNo}` : `${parsed.rows.length} row(s)`;
+
+        const list = document.getElementById('scannedRowsList');
+        list.innerHTML = parsed.rows.map((nums, idx) => `<div class="rounded-xl p-3 bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 flex items-center justify-between gap-2 flex-wrap">
+          <div class="flex items-center gap-1.5 flex-wrap">
+            <span class="text-xs font-bold text-slate-400 mr-1">${String.fromCharCode(65 + (idx % 26))}</span>
+            ${nums.map((n) => renderBallHTML(n, 'w-8 h-8 text-xs')).join('')}
+          </div>
+          <button type="button" data-row-idx="${idx}" class="add-scanned-btn px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold">+ Add</button>
+        </div>`).join('');
+
+        list.querySelectorAll('.add-scanned-btn').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const nums = parsed.rows[Number(btn.getAttribute('data-row-idx'))];
+            const newDraw = { id: 'qr_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6), drawNo: parsed.drawNo || null, numbers: nums, bonus: null, source: 'QR Scan' };
+            draws.unshift(newDraw);
+            auditDrawAgainstMemory(newDraw);
+            saveAll();
+            renderHistory();
+            renderTreeAnalysis();
+            btn.textContent = 'Added';
+            btn.disabled = true;
+            btn.className = 'px-3 py-1.5 rounded-lg bg-emerald-600 text-white text-xs font-semibold';
+            showToast('Row added to history.');
+          });
+        });
+      }
+
+      async function startScanner() {
+        if (isStartingScan || isScanning) return;
+        isStartingScan = true;
+        const errEl = document.getElementById('scannerError');
+        errEl.classList.add('hidden');
+        try {
+          if (typeof Html5Qrcode === 'undefined') throw new Error('Scanner library unavailable');
+          if (!html5QrCode) html5QrCode = new Html5Qrcode('qr-reader');
+          document.getElementById('qr-placeholder').classList.add('hidden');
+          await html5QrCode.start(
+            { facingMode: 'environment' },
+            { fps: 10, qrbox: { width: 220, height: 220 } },
+            (decodedText) => {
+              document.getElementById('qrManualInput').value = decodedText;
+              const parsed = parseLottoQrString(decodedText);
+              displayScannedResults(parsed);
+              if (!parsed.error) { showToast('QR scanned!'); stopScanner(); }
+            },
+            () => {}
+          );
+          isScanning = true;
+          document.getElementById('scannerStatusBadge').textContent = 'Scanning';
+          document.getElementById('startScanBtn').disabled = true;
+          document.getElementById('stopScanBtn').disabled = false;
+        } catch {
+          document.getElementById('qr-placeholder').classList.remove('hidden');
+          errEl.textContent = 'Camera unavailable or permission denied. Use Scan QR Image File or paste the QR URL below.';
+          errEl.classList.remove('hidden');
+        } finally {
+          isStartingScan = false;
+        }
+      }
+
+      async function stopScanner() {
+        if (html5QrCode && isScanning) {
+          try { await html5QrCode.stop(); } catch {}
+        }
+        isScanning = false;
+        document.getElementById('qr-placeholder').classList.remove('hidden');
+        document.getElementById('scannerStatusBadge').textContent = 'Idle';
+        document.getElementById('startScanBtn').disabled = false;
+        document.getElementById('stopScanBtn').disabled = true;
+      }
+
+      window.addEventListener('DOMContentLoaded', () => {
+        initPwaSetup();
+        initTheme();
+        loadAll();
+        initTabs();
+        initManualForm();
+        renderHistory();
+        renderTreeAnalysis();
+
+        document.getElementById('startScanBtn').addEventListener('click', startScanner);
+        document.getElementById('stopScanBtn').addEventListener('click', stopScanner);
+        document.getElementById('qrFileInput').addEventListener('change', async (e) => {
+          const file = e.target.files?.[0];
+          if (!file || typeof Html5Qrcode === 'undefined') return;
+          const errEl = document.getElementById('scannerError');
+          errEl.classList.add('hidden');
+          try {
+            if (!html5QrCode) html5QrCode = new Html5Qrcode('qr-reader');
+            const decodedText = await html5QrCode.scanFile(file, true);
+            document.getElementById('qrManualInput').value = decodedText;
+            displayScannedResults(parseLottoQrString(decodedText));
+            showToast('QR image decoded!');
+          } catch {
+            errEl.textContent = 'Could not read a QR code from that image.';
+            errEl.classList.remove('hidden');
+          }
+          e.target.value = '';
+        });
+
+        document.getElementById('parseQrBtn').addEventListener('click', () => displayScannedResults(parseLottoQrString(document.getElementById('qrManualInput').value)));
+        document.getElementById('loadSampleQrBtn').addEventListener('click', () => {
+          const s = 'http://m.dhlottery.co.kr/?v=1256q091015212340q041416233145q243336394143';
+          document.getElementById('qrManualInput').value = s;
+          displayScannedResults(parseLottoQrString(s));
+        });
+
+        document.getElementById('generatePredBtn').addEventListener('click', () => {
+          generatePredictionSets(true);
+          showToast('Generated & memorized 5 sets!');
+        });
+        document.getElementById('targetColCount').addEventListener('change', () => generatePredictionSets(false));
+
+        document.getElementById('auditLatestBtn').addEventListener('click', () => {
+          if (!draws[0]) return;
+          memory.forEach((m) => { m.auditedDrawId = null; });
+          const n = auditDrawAgainstMemory(draws[0]);
+          renderMemoryAudit();
+          document.getElementById('weightsSummary').textContent =
+            `Weights — Core ${weights.core.toFixed(2)} · Shift ${weights.shift.toFixed(2)} · Prev ${weights.prev.toFixed(2)} · Cold ${weights.cold.toFixed(2)}`;
+          showToast(n ? `Audited ${n} memory entry(s).` : 'Nothing to audit yet.');
+        });
+
+        document.getElementById('clearMemoryBtn').addEventListener('click', () => {
+          memory = [];
+          weights = { ...DEFAULT_WEIGHTS };
+          saveAll();
+          renderMemoryAudit();
+          showToast('Cleared prediction memory & weights.');
+        });
+      });
+    })();
+  </script>
+</body>
+</html>
